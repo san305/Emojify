@@ -1,295 +1,280 @@
 
-# Emojify — Emoji Prediction from Text using Deep Learning
+<div align="center">
 
-An NLP project that predicts an appropriate emoji for a given sentence using pretrained GloVe word embeddings and neural networks.
+# 💬 Emojify
+### Text → Meaning → Emoji ❤️
 
-This project implements two approaches from the Deep Learning Specialization by DeepLearning.AI:
+**An NLP project using pretrained GloVe embeddings, Softmax and LSTM networks to predict emojis from text.**
 
-- **Emojify V1:** Average Word Embeddings + Softmax Classifier
-- **Emojify V2:** Pretrained GloVe Embeddings + LSTM Network
+<br/>
+
+![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python)
+![TensorFlow](https://img.shields.io/badge/TensorFlow-Keras-orange?logo=tensorflow)
+![NLP](https://img.shields.io/badge/Domain-NLP-purple)
+![Model](https://img.shields.io/badge/Models-V1%20%7C%20V2-success)
+![Platform](https://img.shields.io/badge/Platform-Google%20Colab-yellow?logo=googlecolab)
+
+</div>
 
 ---
 
-## 1. Project Overview
+## ✨ 01. What is Emojify?
 
-The objective is to predict one of five emojis based on the meaning of an input sentence.
+Can a machine understand the meaning of a sentence and select an appropriate emoji?
 
-| Class | Emoji |
-|---|---|
-| 0 | ❤️ |
-| 1 | ⚾ |
-| 2 | 😃 |
-| 3 | 😞 |
-| 4 | 🍴 |
+That's what this project explores.
 
-### Example Predictions
+Given a sentence, the model predicts one of five possible emojis.
 
-| Input Sentence | Predicted Emoji |
+<div align="center">
+
+| ❤️ | ⚾ | 😃 | 😞 | 🍴 |
+|:---:|:---:|:---:|:---:|:---:|
+| Love | Baseball | Happy | Sad | Food |
+
+</div>
+
+### Example
+
+| Input | Prediction |
 |---|---|
 | I love you | ❤️ |
 | Let's play baseball | ⚾ |
-| I am so happy | 😃 |
-| This is so sad | 😞 |
-| I want to eat | 🍴 |
+| I am feeling great today | 😃 |
+| This is so disappointing | 😞 |
+| I want to eat something | 🍴 |
 
-## 2. Dataset
+---
 
-The project uses the Emojify dataset from the Deep Learning Specialization.
+## 🧠 02. Two Approaches, One Problem
 
-| Dataset | Examples |
-|---|---:|
-| Training | 132 |
-| Testing | 56 |
-| Number of classes | 5 |
+This project implements two different ways to understand text.
 
-The dataset contains short text sentences labelled with their corresponding emoji classes.
+<details>
+<summary><b>V1 — Average Word Embeddings + Softmax</b></summary>
 
-## 3. Pretrained Word Embeddings — GloVe
+- Convert each word into a pretrained GloVe vector.
+- Average all word vectors.
+- Pass the sentence representation through a Softmax classifier.
 
-Both V1 and V2 use pretrained GloVe word embeddings.
+**Key limitation:** Averaging removes word order.
 
-**GloVe (Global Vectors for Word Representation)** converts words into dense numerical vectors that capture semantic relationships between words.
+</details>
 
-Configuration:
+<details>
+<summary><b>V2 — GloVe + LSTM</b></summary>
 
-- GloVe 6B dataset
-- 50-dimensional word vectors
-- 400,000 vocabulary words
+- Convert words into vocabulary indices.
+- Retrieve their pretrained GloVe embeddings.
+- Pass the ordered sequence through two LSTM layers.
+- Predict the emoji using Dense + Softmax.
 
-Each word is represented as:
+**Key improvement:** LSTM processes words sequentially and can learn contextual information.
 
-\[
-e_{\text{word}} \in \mathbb{R}^{50}
-\]
+</details>
 
-### Download GloVe Embeddings
+---
 
-The GloVe embedding file is approximately **171 MB**, so it is intentionally not included in this repository.
+## ⚙️ 03. Model Architecture
 
-Download it separately:
+### V1 — Average Embedding Model
 
-1. Visit the official Stanford GloVe website:
-   https://nlp.stanford.edu/projects/glove/
-2. Download `glove.6B.zip`.
-3. Extract the ZIP file.
-4. Locate `glove.6B.50d.txt`.
-5. Upload this file to Google Colab before running the notebook.
+```mermaid
+flowchart TD
+    A(["📝 Input Sentence"]) --> B["Tokenization"]
+    B --> C["GloVe Word Embeddings"]
+    C --> D["Average Word Vectors"]
+    D --> E["50-D Sentence Vector"]
+    E --> F["Linear Layer"]
+    F --> G["Softmax"]
+    G --> H(["❤️ Predicted Emoji"])
 
-**Required file:**
-
-```text
-glove.6B.50d.txt
+    style A fill:#2563eb,color:#fff
+    style H fill:#16a34a,color:#fff
+    style C fill:#7c3aed,color:#fff
 ```
 
-The notebook uses this file to construct:
+**Mathematical representation**
 
-- `word_to_index`
-- `index_to_word`
-- `word_to_vec_map`
-
-Without this file, the embedding-loading section of the notebook will not run.
-
-## 4. Emojify V1 — Average Word Embeddings
-
-### Architecture
-
-```text
-Input Sentence
-      |
-      v
-Tokenization
-      |
-      v
-Pretrained GloVe Embeddings
-      |
-      v
-Average Word Vectors
-      |
-      v
-50-D Sentence Representation
-      |
-      v
-Softmax Classifier
-      |
-      v
-Predicted Emoji
-```
-
-### How It Works
-
-1. Convert every word into its pretrained 50-dimensional GloVe vector.
-2. Calculate the average of all word vectors.
-3. Pass the resulting sentence vector into a linear classifier.
-4. Apply Softmax to predict one of the five emoji classes.
-
-Mathematically:
+The sentence vector is the average of its word embeddings:
 
 \[
-x_{\text{sentence}} =
-\frac{1}{T}\sum_{t=1}^{T}e_t
+x = \frac{1}{T}\sum_{t=1}^{T}e_t
 \]
 
-Where:
-
-- \(T\) = number of words in the sentence.
-- \(e_t\) = embedding of the word at position \(t\).
-
-The classifier calculates:
+The classifier predicts:
 
 \[
 \hat{y} = \operatorname{softmax}(Wx+b)
 \]
 
-### Limitation
+Where:
+- \(T\): Number of words.
+- \(e_t\): GloVe embedding of word \(t\).
+- \(W,b\): Trainable classifier parameters.
 
-Averaging removes word order.
+### V2 — LSTM Model
 
-For example, sentences containing the same words in different orders can produce the same average representation.
+```mermaid
+flowchart TD
+    A(["📝 Input Sentence"]) --> B["Tokenization"]
+    B --> C["Word to Index Conversion"]
+    C --> D["Padding to Fixed Length"]
+    D --> E["Pretrained GloVe Embedding Layer"]
+    E --> F["Sequence of Word Vectors"]
+    F --> G["LSTM Layer 1 · 64 Units"]
+    G --> H["Dropout · 0.5"]
+    H --> I["LSTM Layer 2 · 64 Units"]
+    I --> J["Dropout · 0.5"]
+    J --> K["Dense · 5 Units"]
+    K --> L["Softmax"]
+    L --> M(["🎯 Predicted Emoji"])
 
-Therefore, V1 has limited ability to understand sentence structure and context.
-
-## 5. Emojify V2 — LSTM-based Sequence Model
-
-V2 improves upon V1 by preserving the order of words.
-
-Instead of averaging all word embeddings, it passes the sequence of embeddings into an LSTM network.
-
-### Architecture
-
-```text
-Input Sentence
-      |
-      v
-Tokenization
-      |
-      v
-Word-to-Index Conversion
-      |
-      v
-Pretrained GloVe Embedding Layer
-      |
-      v
-Sequence of 50-D Word Vectors
-      |
-      v
-LSTM (64 Units)
-      |
-      v
-Dropout (0.5)
-      |
-      v
-LSTM (64 Units)
-      |
-      v
-Dropout (0.5)
-      |
-      v
-Dense Layer (5 Units)
-      |
-      v
-Softmax
-      |
-      v
-Predicted Emoji
+    style A fill:#2563eb,color:#fff
+    style E fill:#7c3aed,color:#fff
+    style G fill:#9333ea,color:#fff
+    style I fill:#9333ea,color:#fff
+    style M fill:#16a34a,color:#fff
 ```
 
-### How It Works
+### What changes between V1 and V2?
 
-**1. Sentence to indices**
+| Property | V1 | V2 |
+|---|---|---|
+| Input representation | Average embedding | Embedding sequence |
+| Word order | Lost | Preserved |
+| Main network | Linear classifier | LSTM |
+| Context | Limited | Sequential context |
+| Output | Softmax | Dense + Softmax |
 
-Each word is converted into its corresponding vocabulary index.
+---
 
-The sentence is represented as a fixed-length sequence of integers.
+## 🔬 04. Understanding the Embedding Layer
 
-**2. Embedding layer**
+Both models use **GloVe 6B — 50-dimensional embeddings**.
 
-The embedding layer maps each word index to its pretrained GloVe vector.
-
-For a sentence containing 10 words:
+Each word is converted into a vector:
 
 \[
-(10) \rightarrow (10,50)
+\text{Word} \rightarrow \mathbb{R}^{50}
 \]
 
-The model receives ten 50-dimensional word vectors in their original order.
+For example:
 
-**3. LSTM layers**
+```text
+"I love machine learning"
 
-LSTM processes the sentence sequentially.
-
-It maintains internal hidden and cell states and uses gates to control which information should be remembered, updated, or forgotten.
-
-This helps the model learn word order and contextual relationships.
-
-**4. Dropout**
-
-Dropout randomly disables some units during training to reduce dependence on specific neurons and help prevent overfitting.
-
-**5. Dense + Softmax**
-
-The final Dense layer produces five class scores. Softmax converts them into probabilities.
-
-### V1 vs V2
-
-| Feature | V1 | V2 |
-|---|---|---|
-| Word embeddings | GloVe | GloVe |
-| Sentence representation | Average vector | Ordered sequence |
-| Word order | Lost | Preserved |
-| Recurrent network | No | LSTM |
-| Context learning | Limited | Better |
-| Classifier | Softmax | LSTM + Dense + Softmax |
-
-**Important:** Both models use pretrained GloVe embeddings. The main difference is how they process those embeddings.
-
-## 6. Overfitting and Generalization
-
-The dataset is relatively small for training an LSTM model.
-
-During experiments, the model reached 100% training accuracy while validation accuracy remained significantly lower.
-
-This indicated overfitting.
-
-### Techniques Used to Reduce Overfitting
-
-- Reduced LSTM units from 128 to 64 in each layer.
-- Applied Dropout with a rate of 0.5.
-- Used Adam optimizer with a learning rate of 0.0005.
-- Used Early Stopping with patience 5.
-- Separated training, validation, and test datasets.
-
-### Early Stopping
-
-Early Stopping stops training when validation loss does not improve for a specified number of epochs.
-
-```python
-early_stop = keras.callbacks.EarlyStopping(
-    monitor="val_loss",
-    patience=5,
-    restore_best_weights=True
-)
+       GloVe
+         |
+         ▼
+    I  → [50 numbers]
+ love  → [50 numbers]
+machine→ [50 numbers]
+learning→[50 numbers]
 ```
 
-### Correct Evaluation Strategy
+In V1, these vectors are averaged.
 
-- **Training data:** Used to learn model parameters.
-- **Validation data:** Used to monitor overfitting and select the model.
-- **Test data:** Used only for final evaluation.
+In V2, their original sequence is preserved and passed to the LSTM.
 
-The test set should not be used as validation data during training.
+### GloVe configuration
 
-## 7. Technologies Used
+| Property | Value |
+|---|---|
+| Embedding source | GloVe 6B |
+| Dimensions | 50 |
+| Vocabulary | 400,000 words |
+| Embedding file | `glove.6B.50d.txt` |
+| Embedding training | Frozen (`trainable=False`) |
 
-- Python
-- NumPy
-- Pandas
-- Matplotlib
-- TensorFlow / Keras
-- Scikit-learn
-- GloVe Pretrained Word Embeddings
-- Google Colab
+> ⚠️ **Important:** The GloVe file is approximately 171 MB and is not included in this repository.
 
-## 8. Repository Structure
+### Download GloVe
+
+1. Visit [Stanford GloVe](https://nlp.stanford.edu/projects/glove/).
+2. Download `glove.6B.zip`.
+3. Extract the ZIP file.
+4. Upload `glove.6B.50d.txt` to Google Colab.
+
+---
+
+## 📊 05. Dataset
+
+The project uses the Emojify dataset from the Deep Learning Specialization.
+
+| Dataset | Samples |
+|---|---:|
+| Training | 132 |
+| Testing | 56 |
+| Classes | 5 |
+
+The dataset contains short sentences mapped to five emoji categories.
+
+---
+
+## 🧪 06. Experiments & Generalization
+
+The LSTM model can memorize a small training dataset without learning patterns that generalize well.
+
+During the initial experiment:
+
+- Training accuracy reached 100%.
+- Validation accuracy remained lower.
+- The difference indicated overfitting.
+
+### Regularization and training strategy
+
+| Technique | Configuration |
+|---|---|
+| LSTM units | 64 per layer |
+| Dropout | 0.5 |
+| Optimizer | Adam |
+| Learning rate | 0.0005 |
+| Early stopping | Patience = 5 |
+| Loss | Categorical Crossentropy |
+
+### Correct evaluation workflow
+
+```mermaid
+flowchart TD
+    A["Original Training Dataset"] --> B["Train / Validation Split"]
+    B --> C["Training Subset"]
+    B --> D["Validation Subset"]
+    C --> E["Train Model"]
+    D --> F["Monitor Validation Loss"]
+    E --> F
+    F --> G["Early Stopping"]
+    G --> H["Restore Best Weights"]
+    H --> I["Evaluate on Untouched Test Set"]
+
+    style A fill:#2563eb,color:#fff
+    style I fill:#16a34a,color:#fff
+```
+
+The test set must remain untouched during training and model selection.
+
+---
+
+## 🛠️ 07. Tech Stack
+
+<div align="center">
+
+| Technology | Purpose |
+|---|---|
+| Python | Programming |
+| NumPy | Numerical operations |
+| Pandas | Dataset handling |
+| Matplotlib | Visualization |
+| TensorFlow / Keras | Deep learning models |
+| Scikit-learn | Data splitting and evaluation |
+| GloVe | Pretrained word embeddings |
+| Google Colab | Development environment |
+
+</div>
+
+---
+
+## 📁 08. Repository Structure
 
 ```text
 Emojify/
@@ -302,34 +287,49 @@ Emojify/
     └── testing.csv
 ```
 
-**Note:** The GloVe embedding file is intentionally excluded because of its large size. Download it separately from Stanford as explained above.
+The large GloVe embedding file is excluded from the repository.
 
-## 9. How to Run the Project
+Include the dataset files only if their redistribution is permitted by their source.
 
-1. Clone or download this repository.
+---
+
+## 🚀 09. Run the Project
+
+1. Clone this repository.
 2. Open `Emojify_Version.ipynb` in Google Colab.
-3. Upload the training and testing CSV files if they are not already included.
-4. Download and extract `glove.6B.zip` from Stanford.
-5. Upload `glove.6B.50d.txt` to Google Colab.
-6. Execute the notebook cells in order.
-7. Train and evaluate Emojify V1 and V2.
+3. Upload the dataset CSV files.
+4. Download and extract GloVe 6B.
+5. Upload `glove.6B.50d.txt` to Colab.
+6. Execute notebook cells in order.
 
-## 10. Key Learnings
+---
 
-Through this project, I explored:
+## 🎓 10. Key Learnings
 
-- Word representation using pretrained GloVe embeddings.
-- Converting sentences into numerical representations.
+- Converting text into numerical representations.
+- Understanding pretrained word embeddings.
 - Building a Softmax classifier from scratch.
-- Understanding the limitations of average word embeddings.
-- Building sequence models using LSTM.
-- Understanding how LSTM captures sequential information.
-- Using Dropout and Early Stopping to reduce overfitting.
-- Evaluating models using training, validation, and test datasets.
+- Understanding why averaging embeddings loses word order.
+- Processing sequential data using LSTM.
+- Understanding hidden states and memory in recurrent networks.
+- Applying Dropout and Early Stopping.
+- Understanding training, validation and test separation.
 
-## References
+---
+
+## 📚 References
 
 - [Deep Learning Specialization — DeepLearning.AI](https://www.coursera.org/specializations/deep-learning)
-- [Stanford GloVe — Global Vectors for Word Representation](https://nlp.stanford.edu/projects/glove/)
+- [Stanford GloVe](https://nlp.stanford.edu/projects/glove/)
 - [Understanding LSTM Networks — Christopher Olah](https://colah.github.io/posts/2015-08-Understanding-LSTMs/)
-- [TensorFlow Keras Documentation](https://www.tensorflow.org/guide/keras)
+- [TensorFlow Documentation](https://www.tensorflow.org/guide/keras)
+
+---
+
+<div align="center">
+
+### Built while learning NLP and Deep Learning.
+
+**Emojify | V1 → V2**
+
+</div>
